@@ -1,5 +1,5 @@
-const CACHE = 'balance-v25';
-const FILES = ['./', './index.html', './manifest.webmanifest', './xlsx.min.js',
+const CACHE = 'balance-v26';
+const FILES = ['./', './index.html', './manifest.webmanifest', 
   './icon-192.png', './jakarta-400.woff2','./jakarta-500.woff2','./jakarta-600.woff2','./jakarta-700.woff2','./jakarta-800.woff2','./fraunces-600.woff2','./fraunces-600i.woff2','./fraunces-700.woff2', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', e => {

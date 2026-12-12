@@ -376,9 +376,9 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600;display:flex;align-items:cente
         <input id="restoreIn" type="file" accept=".json,application/json" hidden>
       </div>
       <div class="set" style="margin-top:8px"><div>Add spends from a file<div class="mute">Adds to what's here — nothing replaced</div></div><label class="ghost" style="display:inline-flex;align-items:center" for="mergeIn">Choose</label><input id="mergeIn" type="file" accept=".json,application/json" hidden></div>
-      <div class="set"><div>Export to Excel<div class="mute">Summary, spends and bills (.xlsx)</div></div><button class="ghost" id="xlsxBtn">Export</button></div>
+      <div class="set"><div>Export PDF report<div class="mute">All your spends, beautifully laid out — share or download</div></div><button class="go" id="pdfBtn" style="height:44px;padding:0 16px">PDF</button></div>
     </div>
-    <div class="about"><b>akiyaa.ai</b><br>Balance v4.6 · An akiyaa.ai creation<br>© 2026 akiyaa.ai technologies</div>
+    <div class="about"><b>akiyaa.ai</b><br>Balance v4.7 · An akiyaa.ai creation<br>© 2026 akiyaa.ai technologies</div>
   </section>
 </main>
 
@@ -818,7 +818,7 @@ nav button{font-size:11px;font-weight:700;letter-spacing:.01em}
 .vadd{display:flex;justify-content:center;margin-top:16px}.vadd .go{width:min(100%,280px);height:54px;font-size:17px;background:#7af0c8;color:#0f172a;box-shadow:0 5px 0 #2bb98a}
 .vtypes{margin:-4px 0 4px}.vtypes button{height:38px}.sheet>div .vtypes{animation:none}
 </style>
-<script src="xlsx.min.js" defer></script>
+
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1498,6 +1498,101 @@ $('vBody').onclick=e=>{const a=e.target.closest('[data-vadd]'),r=e.target.closes
   if(lg&&v){const l=D.vlogs.find(x=>x.id===lg.dataset.vl);if(l)vLogSheet(v,l.t,l)}};
 function vehReminders(){const out=[];for(const v of D.vehicles){for(const r of renewals(v))if(r.lvl==='red'||r.lvl==='amber')out.push({id:'v'+v.id+r.k,lvl:r.lvl,t:`${v.name}: ${r.label} — ${r.txt}`})}return out}
 
+/* ---------- PDF report ---------- */
+const loadJS=src=>new Promise((ok,no)=>{if(document.querySelector(`script[data-src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)});
+async function pdfLibs(){await loadJS('jspdf.min.js');await loadJS('jspdf.autotable.min.js');await loadJS('pdf-fonts.js')}
+const R=n=>'₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
+const RS=n=>{const a=Math.abs(n),s=n<0?'−':'';return s+'₹'+(a>=1e7?(a/1e7).toFixed(2)+' Cr':a>=1e5?(a/1e5).toFixed(2)+' L':Math.round(a).toLocaleString('en-IN'))};
+$('pdfBtn').onclick=()=>{
+  const y=new Date().getFullYear();
+  sheet('Export PDF report',`<p class="mute full" style="margin:0">A nicely laid-out spends report: summary, month by month, categories, payment modes and every single spend.</p>
+  <div class="fg full"><label class="fl">Period</label><div class="chips" id="pdfPer"><button type="button" data-per="m" class="on">${esc(mLabel(cur,{month:'short',year:'numeric'}))}</button><button type="button" data-per="y">Year ${y}</button><button type="button" data-per="a">Everything</button></div></div>
+  <p class="mute full" id="pdfMsg" style="margin:0;font-size:13px"></p>`,()=>{makePDF(document.querySelector('#pdfPer .on').dataset.per);return false});
+  $('shForm').querySelector('.go').textContent='Create PDF';
+  $('pdfPer').onclick=e=>{const b=e.target.closest('[data-per]');if(b)[...$('pdfPer').children].forEach(x=>x.classList.toggle('on',x===b))};
+};
+async function makePDF(per){
+  const msg=$('pdfMsg'),btn=$('shForm').querySelector('.go');btn.disabled=true;msg.textContent='Preparing your report…';
+  try{await pdfLibs()}catch(e){msg.textContent='Couldn’t load the PDF tools — connect to the internet once and try again.';btn.disabled=false;return}
+  try{
+    const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true}),F=window.PDFFONTS;
+    [['NotoR','Noto','normal'],['NotoB','Noto','bold'],['NotoS','NotoS','normal'],['FrB','Fr','bold']].forEach(([k,n,st])=>{doc.addFileToVFS(k+'.ttf',F[k]);doc.addFont(k+'.ttf',n,st)});
+    const W=210,H=297,M=14,CW=W-2*M,G=[18,185,129],GD=[10,125,90],INK=[20,32,27],MUTE=[111,123,117],LINE=[227,233,230],SOFT=[227,248,239],GOLD=[201,149,46],RED=[229,72,77];
+    const now=mkey(new Date()),allM=[...new Set([...D.spends.map(s=>s.month),...Object.keys(D.income)])].filter(m=>m<=now).sort();
+    const months=per==='m'?[cur]:per==='y'?allM.filter(m=>m.startsWith(String(new Date().getFullYear()))):allM;
+    if(!months.length)months.push(cur);
+    const pLabel=per==='m'?mLabel(cur):per==='y'?'Year '+new Date().getFullYear():`${mLabel(months[0],{month:'short',year:'numeric'})} – ${mLabel(months.at(-1),{month:'short',year:'numeric'})}`;
+    const MS=months.map(monthStats),T=MS.reduce((a,x)=>({inc:a.inc+x.inc,spent:a.spent+x.spent,saved:a.saved+x.saved,living:a.living+x.living}),{inc:0,spent:0,saved:0,living:0});
+    const spends=D.spends.filter(s=>months.includes(s.month)).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
+    let y=0;
+    const font=(f,st,sz,c)=>{doc.setFont(f,st);doc.setFontSize(sz);doc.setTextColor(...(c||INK))};
+    const need=h=>{if(y+h>H-18){doc.addPage();y=22}};
+    const logo=(x,yy,s,white)=>{doc.setLineWidth(s*.045);doc.setDrawColor(...(white?[255,255,255]:G));doc.setFillColor(255,255,255);if(!white)doc.roundedRect(x,yy,s,s,s*.27,s*.27,'FD');else doc.roundedRect(x,yy,s,s,s*.27,s*.27,'S');
+      doc.setLineWidth(s*.085);doc.setLineCap('round');doc.setLineJoin('round');doc.setDrawColor(...(white?[255,255,255]:G));doc.lines([[s*.18,-s*.48],[s*.18,s*.48]],x+s*.32,yy+s*.74,[1,1],'S',false);
+      doc.setFillColor(...(white?[255,255,255]:G));doc.circle(x+s*.74,yy+s*.26,s*.05,'F')};
+    const section=(t,sub)=>{need(42);y+=4;doc.setFillColor(...G);doc.roundedRect(M,y,3,9,1.5,1.5,'F');font('Fr','bold',15);doc.text(t,M+7,y+7);if(sub){font('Noto','normal',8.5,MUTE);doc.text(sub,W-M,y+7,{align:'right'})}y+=13};
+    const kpis=(items,cols)=>{cols=cols||items.length;const gap=4,w=(CW-gap*(cols-1))/cols,h=21;need(h+4);items.forEach((it,i)=>{const x=M+(i%cols)*(w+gap),yy=y+Math.floor(i/cols)*(h+gap);
+      doc.setFillColor(...(it.fill||[247,248,247]));doc.roundedRect(x,yy,w,h,3,3,'F');font('NotoS','normal',7.5,it.lc||MUTE);doc.text(it.l,x+4,yy+6.5);font('Fr','bold',it.big||14,it.c||INK);doc.text(it.v,x+4,yy+14.5);if(it.s){font('Noto','normal',7,it.lc||MUTE);doc.text(it.s,x+4,yy+18.8)}});
+      y+=Math.ceil(items.length/cols)*(h+gap)};
+    const table=(head,body,opt={})=>{need(18);doc.autoTable({startY:y,head:[head],body,foot:opt.foot?[opt.foot]:undefined,margin:{left:M,right:M,top:20,bottom:18},theme:'plain',
+      styles:{font:'Noto',fontSize:8.5,cellPadding:{top:2.2,bottom:2.2,left:2.5,right:2.5},textColor:INK,lineColor:LINE,lineWidth:{bottom:.2},overflow:'linebreak'},
+      headStyles:{font:'Noto',fontStyle:'bold',fontSize:8,textColor:[255,255,255],fillColor:opt.hc||GD,lineWidth:0},footStyles:{font:'Noto',fontStyle:'bold',fillColor:SOFT,textColor:INK},
+      alternateRowStyles:{fillColor:[249,250,249]},columnStyles:opt.cs||{},didDrawCell:opt.draw,didParseCell:d=>{if((d.section==='head'||d.section==='foot')&&body[0]){const c=body[0][d.column.index];if(c&&typeof c==='object'&&c.styles&&c.styles.halign)d.cell.styles.halign=c.styles.halign}opt.parse&&opt.parse(d)},showFoot:'lastPage'});y=doc.lastAutoTable.finalY+6};
+    const R0=n=>({content:R(n),styles:{halign:'right'}});
+
+    /* ---- cover band ---- */
+    doc.setFillColor(...G);doc.rect(0,0,W,62,'F');doc.setFillColor(15,174,159);doc.circle(W-10,-8,46,'F');doc.setFillColor(27,143,179);doc.circle(W+18,40,34,'F');
+    doc.setFillColor(255,255,255);doc.setGState&&doc.setGState(new doc.GState({opacity:.10}));doc.circle(30,70,40,'F');doc.setGState&&doc.setGState(new doc.GState({opacity:1}));
+    logo(M,14,14,true);font('Noto','bold',13,[255,255,255]);doc.text('akiyaa.ai',M+18,20);font('Noto','normal',8.5,[225,250,240]);doc.text('Balance · Smart Money – Made Simple',M+18,25.5);
+    font('Fr','bold',26,[255,255,255]);doc.text('Spends report',M,44);font('NotoS','normal',11,[235,255,247]);doc.text(pLabel+(LS.get('bal-name')?'  ·  '+LS.get('bal-name')+'’s family':''),M,52);
+    font('Noto','normal',8,[225,250,240]);doc.text('Generated '+new Date().toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}),W-M,52,{align:'right'});
+    y=72;
+
+    /* ---- summary ---- */
+    section('Summary',pLabel);
+    const left=T.inc-T.spent,rate=T.inc?Math.round(T.saved/T.inc*100):null;
+    kpis([{l:'Income',v:RS(T.inc)},{l:'Spent on living',v:RS(T.living)},{l:'Saved & invested',v:RS(T.saved),c:GD,fill:SOFT},{l:left>=0?'Left over':'Over income',v:RS(Math.abs(left)),c:left>=0?INK:RED}],4);
+    kpis([{l:'Savings rate',v:rate==null?'–':rate+'%',s:'of income saved or invested',c:GD},{l:'Total spent',v:RS(T.spent),s:spends.length+' entries'},{l:'Biggest spend',v:(()=>{const b=[...spends].filter(s=>!SAVE_CATS.includes(s.cat)).sort((a,b)=>b.amt-a.amt)[0];return b?RS(b.amt):'–'})(),s:(()=>{const b=[...spends].filter(s=>!SAVE_CATS.includes(s.cat)).sort((a,b)=>b.amt-a.amt)[0];return b?(b.note||b.cat).slice(0,34):''})()}],3);
+
+    if(MS.length>1){section('Month by month');table(['Month','Income','Living','Saved','Left over','Savings rate'],MS.map(x=>[mLabel(x.m,{month:'short',year:'numeric'}),R0(x.inc),R0(x.living),R0(x.saved),{content:R(x.left),styles:{halign:'right',textColor:x.left<0?RED:INK}},{content:x.rate==null?'–':Math.round(x.rate)+'%',styles:{halign:'right'}}]),{foot:['Total',R0(T.inc),R0(T.living),R0(T.saved),R0(T.inc-T.spent),{content:rate==null?'–':rate+'%',styles:{halign:'right'}}]})}
+
+    /* ---- categories ---- */
+    const byC={};spends.forEach(s=>byC[s.cat]=(byC[s.cat]||0)+Number(s.amt));const cr=Object.entries(byC).sort((a,b)=>b[1]-a[1]),cmax=cr[0]?cr[0][1]:1;
+    const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+    if(cr.length){section('Where the money went','by category');
+      table(['Category','','Amount','Share'],cr.map(([c,v])=>[c,'',R0(v),{content:Math.round(v/T.spent*100)+'%',styles:{halign:'right'}}]),{cs:{0:{cellWidth:38,fontStyle:'bold'},1:{cellWidth:'auto'},2:{cellWidth:30},3:{cellWidth:16}},
+        draw:d=>{if(d.section==='body'&&d.column.index===1){const v=cr[d.row.index][1],c=hex(COL[cr[d.row.index][0]]||'#94a3b8');doc.setFillColor(238,241,239);doc.roundedRect(d.cell.x+1,d.cell.y+d.cell.height/2-1.6,d.cell.width-2,3.2,1.6,1.6,'F');doc.setFillColor(...c);doc.roundedRect(d.cell.x+1,d.cell.y+d.cell.height/2-1.6,Math.max(2,(d.cell.width-2)*v/cmax),3.2,1.6,1.6,'F')}}})}
+
+    /* ---- payment modes ---- */
+    const byP={};spends.forEach(s=>{const k=s.pay||'Not set';byP[k]=(byP[k]||0)+Number(s.amt)});const pr=Object.entries(byP).sort((a,b)=>b[1]-a[1]);
+    if(pr.length){section('Paid via');table(['Payment mode','Entries','Amount','Share'],pr.map(([p,v])=>[p,{content:String(spends.filter(s=>(s.pay||'Not set')===p).length),styles:{halign:'right'}},R0(v),{content:Math.round(v/T.spent*100)+'%',styles:{halign:'right'}}]))}
+
+    /* ---- every spend ---- */
+    section('All spends',spends.length+' entries');
+    table(['Date','Details','Category','Paid with','Amount'],spends.map(s=>[new Date(s.date+'T00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:per==='m'?undefined:'2-digit'}),(s.note||s.cat)+(s.rec?'  (recurring)':''),s.cat,s.pay||'–',R0(s.amt)]),
+      {foot:['','Total','','',R0(T.spent)],cs:{0:{cellWidth:22},2:{cellWidth:26},3:{cellWidth:26},4:{cellWidth:28}}});
+
+    if(D.recurring.length){section('Recurring bills','added automatically every month');table(['Bill','Category','Due day','Amount'],D.recurring.map(r=>[r.name,r.cat,{content:String(r.day||1),styles:{halign:'center'}},R0(r.amt)]),{foot:['Total every month','','',R0(D.recurring.reduce((t,r)=>t+Number(r.amt),0))]})}
+
+    if(per==='m'&&Object.keys(D.budgets).length){const br=budgetRows(cur);if(br.length){section('Budgets',mLabel(cur));table(['Category','Budget','Spent','Left','Used'],br.map(b=>[b.c,R0(b.b),R0(b.sp),{content:R(b.b-b.sp),styles:{halign:'right',textColor:b.sp>b.b?RED:INK}},{content:Math.round(b.pct)+'%',styles:{halign:'right',textColor:b.pct>=100?RED:b.pct>=80?[168,101,0]:INK}}]))}}
+
+    /* ---- header/footer on every page ---- */
+    const pages=doc.getNumberOfPages();
+    for(let i=1;i<=pages;i++){doc.setPage(i);
+      if(i>1){logo(M,8,6);font('Noto','bold',8.5);doc.text('Balance · Spends report',M+8.5,12.3);font('Noto','normal',8,MUTE);doc.text(pLabel,W-M,12.3,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(M,16,W-M,16)}
+      doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(M,H-12,W-M,H-12);font('Noto','normal',7.5,MUTE);doc.text('Balance by akiyaa.ai · Smart Money – Made Simple',M,H-7);doc.text(`Page ${i} of ${pages}`,W-M,H-7,{align:'right'})}
+
+    const name=`Balance report ${per==='m'?mLabel(cur):per==='y'?new Date().getFullYear():'all time'}.pdf`.replace(/[^\w .-]/g,'');
+    const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
+    msg.innerHTML='';
+    $('shForm').innerHTML=`<p class="full" style="margin:0">✅ <b>${esc(name)}</b> is ready (${doc.getNumberOfPages()} pages).</p>${navigator.canShare&&navigator.canShare({files:[file]})?'<button type="button" class="go full" id="pdfShare">Share (WhatsApp, Drive…)</button>':''}<button type="button" class="ghost full" id="pdfSave">Download PDF</button><button type="button" class="ghost full" id="pdfClose">Close</button>`;
+    if($('pdfShare'))$('pdfShare').onclick=async()=>{try{await navigator.share({files:[file],title:name})}catch(e){}};
+    $('pdfSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+    $('pdfClose').onclick=closeSheet;
+    window.__lastPDF=blob;
+  }catch(e){console.error(e);msg.textContent='Something went wrong making the PDF: '+e.message;btn.disabled=false}
+}
+
 /* ---------- category chips ---------- */
 const setCat=c=>{cat=c;[...$('catChips').children].forEach(b=>b.classList.toggle('on',b.dataset.c===c))};
 $('catChips').innerHTML=CATS.map(([c,col])=>`<button type="button" data-c="${c}"><i style="background:${col}"></i>${c}</button>`).join('');setCat(cat);
@@ -1605,26 +1700,6 @@ document.querySelector('nav').onclick=e=>{
 
 /* ---------- export / backup / import ---------- */
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-$('xlsxBtn').onclick=()=>{
-  if(!window.XLSX)return toast('Excel tool still loading, try again');
-  const sp=[...D.spends].sort((a,b)=>a.date.localeCompare(b.date)).map(s=>({Date:s.date,Month:s.month,Category:s.cat,Note:s.note,Amount:Number(s.amt),'Paid with':s.pay||'',Recurring:s.rec?'Yes':''}));
-  const months=[...new Set([...D.spends.map(s=>s.month),...Object.keys(D.income)])].sort();
-  const summ=months.map(m=>{const inc=incomeFor(m).v,s=sum(monthSpends(m));return{Month:mLabel(m),Income:inc,Spent:s,Balance:inc-s}});
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summ),'Monthly summary');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sp),'Spends');
-  const td=todayStr();
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.savings.map(x=>({Name:x.name,Type:x.type,Amount:Number(x.amt),'Rate % / yr':x.rate||'','Start':x.start||'','Matures':x.mat||'','Value today':Math.round(savValue(x,td)),'Value at maturity':x.mat&&x.rate?Math.round(savValue(x,x.mat)):''}))),'Savings');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.loans.map(l=>({Person:l.name,Amount:Number(l.amt),Rate:l.rate,'Rate per':l.unit==='year'?'% per year':'% per month','Given on':l.start,'Due':l.due||'','Returned on':l.ret||'','Interest till today':Math.round(loanInt(l,td)),'Total to get':Math.round(Number(l.amt)+loanInt(l,td)),Note:l.note||''}))),'Money lent');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.debts.map(d=>({Name:d.name,Type:d.type,'Owed today':Math.round(debtNow(d,td)),'Rate':d.rate,'Rate per':d.unit==='year'?'% per year':'% per month','Monthly payment':d.emi||'','Due day':d.dueDay||'','Original amount':d.orig||'','Cleared on':d.cleared||''}))),'Debts');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.vlogs.map(l=>{const v=D.vehicles.find(x=>x.id===l.vid)||{};return{Vehicle:v.name||'',Date:l.date,Type:VLN[l.t]||l.t,'KM reading':l.odo||'',Quantity:l.qty||'',Amount:l.amt||'','Full tank':l.t==='fuel'?(l.full===false?'No':'Yes'):'','Paid with':l.pay||'',Note:l.note||''}})),'Vehicle log');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.chits.map(c=>{const st=chitStats(c);return{Chit:c.name,Value:Number(c.value),Months:Number(c.months),Instalment:Number(c.inst),Started:c.start,'Paid instalments':st.n,'Paid so far':st.paid,'Still to pay':st.toPay,'Lifted':c.lift?c.lift.m+' for '+c.lift.amt:'','Expected payout':Math.round(st.expected)}})),'Chitti');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.gold.map(x=>({Item:x.name,Grams:Number(x.g),Carat:x.k+'K','Rate per gram':Math.round(rateFor(x.k)||0),'Value today':Math.round((rateFor(x.k)||0)*x.g),'Paid':x.cost||''}))),'Gold');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.goals.map(g=>({Goal:g.name,Target:Number(g.target),Saved:Number(g.saved),'Target date':g.by||'','Save per month':g.by?Math.ceil(goalMonthly(g)||0):''}))),'Goals');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.keys(D.nw).sort().map(k=>({Month:mLabel(k),'Net worth':D.nw[k]}))),'Net worth');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.recurring.map(r=>({Bill:r.name,Category:r.cat,Amount:Number(r.amt),'Due day':r.day}))),'Recurring bills');
-  download(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Balance '+todayStr()+'.xlsx');
-};
 $('backupBtn').onclick=()=>download(new Blob([JSON.stringify(D)],{type:'application/json'}),'balance-backup-'+todayStr()+'.json');
 $('restoreIn').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -1724,7 +1799,7 @@ setTimeout(()=>{$('splash').classList.add('out');
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
 const CFG={apiKey:'AIzaSyAKtAxWI0VKIXxsg6yzaER21nw0sio1D8Q',authDomain:'balance-6a599.firebaseapp.com',projectId:'balance-6a599',storageBucket:'balance-6a599.firebasestorage.app',messagingSenderId:'228578649183',appId:'1:228578649183:web:30c6e9bc6409d326aee7ea'};
 const FAMILY=['tcpsudheer@gmail.com','sonypalle22@gmail.com'];
-const HID='palle';const APPV='4.6';
+const HID='palle';const APPV='4.7';
 const KINDS=['spends','recurring','savings','loans','debts','goals','gold','chits','vehicles','vlogs'];
 const META=['income','skips','budgets','nw','dismiss'];
 const $=id=>document.getElementById(id);
