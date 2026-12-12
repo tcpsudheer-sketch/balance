@@ -380,7 +380,7 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600;display:flex;align-items:cente
       <div class="set" style="margin-top:8px"><div>Add spends from a file<div class="mute">Adds to what's here — nothing replaced</div></div><label class="ghost" style="display:inline-flex;align-items:center" for="mergeIn">Choose</label><input id="mergeIn" type="file" accept=".json,application/json" hidden></div>
       <div class="set"><div>Export PDF report<div class="mute">All your spends, beautifully laid out — share or download</div></div><button class="go" id="pdfBtn" style="height:44px;padding:0 16px">PDF</button></div>
     </div>
-    <div class="about"><b>akiyaa.ai</b><br>Balance v5.0 · An akiyaa.ai creation<br>© 2026 akiyaa.ai technologies</div>
+    <div class="about"><b>akiyaa.ai</b><br>Balance v5.1 · An akiyaa.ai creation<br>© 2026 akiyaa.ai technologies</div>
   </section>
 </main>
 
@@ -1160,6 +1160,50 @@ details summary{list-style:none;cursor:pointer}details summary::-webkit-details-
 #splash.handoff .smark{filter:none}
 @keyframes popIn{from{transform:scale(0)}}
 </style>
+<style id="dpcss">
+/* date fields + picker */
+input[type=date][data-dp]{cursor:pointer;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f7b75' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:18px}
+input[type=date][data-dp]::-webkit-calendar-picker-indicator{display:none}
+input[type=date][data-dp]:focus{border-color:transparent;box-shadow:none;background-color:var(--surface-2)}
+.sdate input[type=date][data-dp]{background:none}
+.dpwrap{position:relative;display:block;min-width:0}
+.dpwrap input[type=date]{width:100%;color:transparent!important;-webkit-text-fill-color:transparent}
+.dpwrap input[type=date]::-webkit-datetime-edit{opacity:0}
+.dpv{position:absolute;left:14px;right:44px;top:50%;transform:translateY(-50%);pointer-events:none;font:600 15px var(--ui);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpv.ph{color:var(--faint);font-weight:500}
+.dp{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;visibility:hidden;pointer-events:none;background:rgba(var(--shc),0);transition:background var(--d-m) linear,visibility 0s linear var(--d-m)}
+.dp.on{visibility:visible;pointer-events:auto;background:rgba(var(--shc),.34);transition:background var(--d-m) linear}
+.dpp{width:100%;max-width:480px;background:#fff;border-radius:var(--r-xl) var(--r-xl) 0 0;padding:18px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:var(--e4);transform:translateY(105%);transition:transform var(--d-m) var(--ease-in)}
+.dp.on .dpp{transform:none;transition:transform var(--d-l) var(--ease-sheet)}
+.dph{padding:4px 6px 14px;border-bottom:1px solid var(--line)}
+.dph small{display:block;font:700 11.5px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.dph b{display:block;margin-top:4px;font:600 24px/1.15 var(--disp);letter-spacing:-.01em;color:var(--ink)}
+.dpnav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px}
+.dpt{height:40px;border:0;background:var(--surface-2);border-radius:20px;padding:0 14px;font:700 15px var(--ui);color:var(--ink);display:inline-flex;align-items:center;gap:8px}
+.dpt i{font-style:normal;font-size:11px;color:var(--mute)}
+.dpa{width:40px;height:40px;border-radius:20px;border:0;background:transparent;color:var(--ink-2);display:inline-grid;place-items:center}
+.dpa:active,.dpt:active{background:var(--surface-3)}
+.dpbody{min-height:292px;touch-action:pan-y}
+.dpw,.dpg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dpw span{font:700 12px var(--ui);color:var(--faint);padding:8px 0 4px}
+.dpg button{height:44px;margin:1px auto;width:44px;border-radius:22px;border:0;background:transparent;font:600 15px var(--ui);color:var(--ink);font-variant-numeric:tabular-nums;position:relative;transition:background var(--d-s),transform var(--d-s) var(--ease-spring)}
+.dpg button:active{transform:scale(.88);background:var(--accent-soft)}
+.dpg button.fu{color:var(--ink-2)}
+.dpg button.td{color:var(--accent-ink);font-weight:800}
+.dpg button.td::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--accent)}
+.dpg button.on{background:var(--accent);color:#fff;box-shadow:0 8px 16px -8px var(--heroGlow)}
+.dpg button.on::after{background:#fff}
+.dpg button:disabled{color:var(--faint);opacity:.45}
+.dpgm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:8px}
+.dpgm button{height:60px;border-radius:var(--r-md);border:0;background:var(--surface-2);font:700 15px var(--ui);color:var(--ink)}
+.dpgm button.td{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent-ink)}
+.dpgm button.on{background:var(--accent);color:#fff;box-shadow:none}
+.dpq{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.dpq button{height:40px;border-radius:20px;border:0;padding:0 16px;background:var(--accent-soft);color:var(--accent-ink);font:700 13.5px var(--ui)}
+.dpq .clr{background:var(--surface-2);color:var(--ink-2)}
+.dpq .cx{margin-left:auto;background:transparent;color:var(--mute)}
+</style>
+
 
 
 
@@ -2253,6 +2297,72 @@ function splashHandoff(){const sp=$('splash'),m=sp.querySelector('.smark'),t=doc
   setTimeout(()=>sp.classList.add('out'),300);
 }
 
+
+/* ===== custom date picker (replaces the phone's calendar) ===== */
+(function(){
+  const host=document.createElement('div');host.id='dp';host.className='dp';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');
+  host.innerHTML=`<div class="dpp"><div class="dph"><small id="dpT">Pick a date</small><b id="dpSel"></b></div>
+    <div class="dpnav"><button type="button" class="dpt" id="dpTitle"></button><span><button type="button" class="dpa" id="dpPrev" aria-label="Previous">${ic('chevL')}</button><button type="button" class="dpa" id="dpNext" aria-label="Next">${ic('chevR')}</button></span></div>
+    <div class="dpbody" id="dpBody"></div>
+    <div class="dpq" id="dpQ"></div></div>`;
+  document.body.appendChild(host);
+  const W=['S','M','T','W','T','F','S'],MN=[...Array(12)].map((_,i)=>new Date(2000,i,1).toLocaleDateString('en-IN',{month:'short'}));
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const parse=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+  let inp=null,sel=null,vy=0,vm=0,mode='d',min=null,max=null;
+  const ok=d=>(!min||iso(d)>=min)&&(!max||iso(d)<=max);
+  function label(el){const a=el.getAttribute('aria-label');if(a)return a;const l=el.closest('.fg')?.querySelector('.fl,label');return l?l.textContent.trim():'Pick a date'}
+  function head(){$('dpSel').textContent=sel?sel.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'No date'}
+  function draw(dir){
+    const b=$('dpBody');let h='';
+    if(mode==='d'){
+      $('dpTitle').innerHTML=`${new Date(vy,vm,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'})}<i>▾</i>`;
+      h='<div class="dpw">'+W.map(w=>`<span>${w}</span>`).join('')+'</div><div class="dpg">';
+      const first=new Date(vy,vm,1).getDay(),days=new Date(vy,vm+1,0).getDate(),t=todayStr(),s=sel?iso(sel):'';
+      for(let i=0;i<first;i++)h+='<span></span>';
+      for(let d=1;d<=days;d++){const dt=new Date(vy,vm,d),k=iso(dt);h+=`<button type="button" data-d="${k}" class="${k===s?'on':''}${k===t?' td':''}${k>t?' fu':''}"${ok(dt)?'':' disabled'}>${d}</button>`}
+      h+='</div>';
+    }else if(mode==='m'){
+      $('dpTitle').innerHTML=`${vy}<i>▾</i>`;
+      h='<div class="dpgm">'+MN.map((m,i)=>`<button type="button" data-m="${i}" class="${sel&&sel.getFullYear()===vy&&sel.getMonth()===i?'on':''}${new Date().getFullYear()===vy&&new Date().getMonth()===i?' td':''}">${m}</button>`).join('')+'</div>';
+    }else{
+      const y0=vy-vy%12;$('dpTitle').innerHTML=`${y0} – ${y0+11}`;
+      h='<div class="dpgm">'+[...Array(12)].map((_,i)=>`<button type="button" data-y="${y0+i}" class="${sel&&sel.getFullYear()===y0+i?'on':''}${new Date().getFullYear()===y0+i?' td':''}">${y0+i}</button>`).join('')+'</div>';
+    }
+    b.innerHTML=h;
+    if(dir&&!RM.matches)b.firstElementChild&&b.animate([{opacity:.3,transform:`translateX(${dir*18}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
+  function quick(){const t=new Date(),y=new Date();y.setDate(y.getDate()-1);
+    const q=[['Today',t],['Yesterday',y]].filter(([,d])=>ok(d)).map(([n,d])=>`<button type="button" data-q="${iso(d)}">${n}</button>`).join('');
+    const must=inp&&(inp.required||inp.id==='sd'||['Spend date','Date','Payment date','Given on','Start date'].includes(inp.getAttribute('aria-label')));$('dpQ').innerHTML=q+(!must?'<button type="button" class="clr" data-q="">Clear</button>':'')+'<button type="button" class="cx" id="dpX">Cancel</button>'}
+  function open(el){inp=el;sel=parse(el.value);min=el.min||null;max=el.max||null;const base=sel||new Date();vy=base.getFullYear();vm=base.getMonth();mode='d';
+    $('dpT').textContent=label(el);head();draw();quick();host.classList.add('on');buzz(6)}
+  function close(){host.classList.remove('on');inp=null}
+  function pick(v){if(!inp)return;const el=inp;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));buzz(10);
+    sel=parse(v);head();draw();setTimeout(close,RM.matches?0:140)}
+  const step=n=>{if(mode==='d'){vm+=n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}}else if(mode==='m')vy+=n;else vy+=12*n;draw(n)};
+  $('dpPrev').onclick=()=>step(-1);$('dpNext').onclick=()=>step(1);
+  $('dpTitle').onclick=()=>{mode=mode==='d'?'m':mode==='m'?'y':'d';draw()};
+  $('dpBody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.dataset.d)pick(b.dataset.d);else if(b.dataset.m){vm=+b.dataset.m;mode='d';draw()}else if(b.dataset.y){vy=+b.dataset.y;mode='m';draw()}};
+  $('dpQ').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dpX')return close();pick(b.dataset.q)};
+  host.addEventListener('click',e=>{if(e.target===host)close()});
+  addEventListener('keydown',e=>{if(host.classList.contains('on')&&e.key==='Escape'){e.stopPropagation();close()}},true);
+  /* swipe months */
+  let sx=null;$('dpBody').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+  $('dpBody').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)step(dx<0?1:-1)});
+  /* take over every date field */
+  const fmtD=v=>{const d=parse(v);return d?d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''};
+  const showV=i=>{const w=i.parentNode;if(!w||!w.classList||!w.classList.contains('dpwrap'))return;const t=w.querySelector('.dpv');const v=fmtD(i.value);t.textContent=v||'Pick a date';t.classList.toggle('ph',!v)};
+  const arm=root=>root.querySelectorAll('input[type=date]:not([data-dp])').forEach(i=>{i.dataset.dp=1;i.readOnly=true;i.inputMode='none';
+    if(i.id==='sd')return;const w=document.createElement('span');w.className='dpwrap '+[...i.classList].join(' ');i.parentNode.insertBefore(w,i);w.appendChild(i);
+    const t=document.createElement('span');t.className='dpv';t.setAttribute('aria-hidden','true');w.appendChild(t);showV(i);
+    i.addEventListener('change',()=>showV(i));i.addEventListener('input',()=>showV(i))});
+  arm(document);new MutationObserver(()=>arm(document)).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('click',e=>{const i=e.target.closest('input[type=date][data-dp]');if(!i)return;e.preventDefault();open(i)},true);
+  document.addEventListener('keydown',e=>{const i=e.target;if(i&&i.matches&&i.matches('input[type=date][data-dp]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(i)}},true);
+})();
+
 /* ---------- start ---------- */
 {const nm=LS.get('bal-name');if(nm)$('hiName').textContent=nm}
 if(LS.get(PKEY))showLock('unlock');
@@ -2269,7 +2379,7 @@ setTimeout(()=>{splashHandoff();setTimeout(maybeCoins,900);
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
 const CFG={apiKey:'AIzaSyAKtAxWI0VKIXxsg6yzaER21nw0sio1D8Q',authDomain:'balance-6a599.firebaseapp.com',projectId:'balance-6a599',storageBucket:'balance-6a599.firebasestorage.app',messagingSenderId:'228578649183',appId:'1:228578649183:web:30c6e9bc6409d326aee7ea'};
 const FAMILY=['tcpsudheer@gmail.com','sonypalle22@gmail.com'];
-const HID='palle';const APPV='5.0';
+const HID='palle';const APPV='5.1';
 const KINDS=['spends','recurring','savings','loans','debts','goals','gold','chits','vehicles','vlogs'];
 const META=['income','skips','budgets','nw','dismiss'];
 const $=id=>document.getElementById(id);
