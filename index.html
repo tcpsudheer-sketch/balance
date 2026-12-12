@@ -212,6 +212,14 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600;display:flex;align-items:cente
 .lnk{background:none;border:0;padding:4px 0;color:var(--g);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
 .gtot{margin:14px 0 4px;padding:14px;border-radius:16px;background:var(--acc-soft)}.gtot small{display:block;font-size:12.5px;font-weight:600;color:var(--mute)}
 .gtot b{display:block;font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.02em;margin:2px 0}.gtot .mute{font-size:12.5px}
+.chit{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:6px}.chit:last-child{border-bottom:0}
+.chit .bt{margin:2px 0 8px}
+.cinfo{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;color:var(--mute);flex-wrap:wrap}
+.cbtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.cbtns .go,.cbtns .ghost{height:44px;flex:1;min-width:140px;font-size:14px}
+.cdone{flex:1;display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;background:var(--acc-soft);color:var(--g);font-weight:700;font-size:14px}
+.cgain{font-size:13px;margin:10px 0 0}
+.gbb{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.1);font-size:13px;font-weight:600;color:var(--mute)}
+.gbb b{font-family:var(--disp);font-size:19px;color:var(--ink)}.gbb .lnk{margin-left:auto;font-size:12.5px}
 .about{text-align:center;padding:26px 0 10px;color:var(--mute);font-size:13px}
 .about b{background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:16px}
 </style>
@@ -262,13 +270,17 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600;display:flex;align-items:cente
       <h2>Savings &amp; deposits <button class="ghost sm" id="addSav" type="button">+ Add</button></h2>
       <div id="savList"></div>
     </div>
+    <div class="card">
+      <h2>Chitti <button class="ghost sm" id="addChit" type="button">+ Add</button></h2>
+      <div id="chitList"></div>
+    </div>
     <div class="card goldc">
       <h2>Gold <button class="ghost sm" id="addGold" type="button">+ Add</button></h2>
       <div class="grate"><div><small>24K / gram</small><b id="g24">–</b></div><div><small>22K / gram</small><b id="g22">–</b></div>
         <button type="button" class="ib" id="gRefresh" aria-label="Refresh gold rate"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
       <p class="mute gsrc" id="gSrc"></p>
       <button type="button" class="lnk" id="gOwn">Use my jeweller’s rate instead</button>
-      <div class="gtot"><small>Your gold is worth</small><b id="gTot">₹0</b><span class="mute" id="gSub"></span></div>
+      <div class="gtot"><small>Your gold is worth</small><b id="gTot">₹0</b><span class="mute" id="gSub"></span><div class="gbb"><span>If you sell today</span><b id="gBB">₹0</b><button type="button" class="lnk" id="gBBset"></button></div></div>
       <div id="goldList"></div>
     </div>
     <div class="card" id="debtCard">
@@ -346,7 +358,7 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600;display:flex;align-items:cente
       <div class="set" style="margin-top:8px"><div>Add spends from a file<div class="mute">Adds to what's here — nothing replaced</div></div><label class="ghost" style="display:inline-flex;align-items:center" for="mergeIn">Choose</label><input id="mergeIn" type="file" accept=".json,application/json" hidden></div>
       <div class="set"><div>Export to Excel<div class="mute">Summary, spends and bills (.xlsx)</div></div><button class="ghost" id="xlsxBtn">Export</button></div>
     </div>
-    <div class="about"><b>akiyaa.ai</b><br>Balance v4.3 · An akiyaa.ai creation<br>© 2026 akiyaa.ai technologies</div>
+    <div class="about"><b>akiyaa.ai</b><br>Balance v4.4 · An akiyaa.ai creation<br>© 2026 akiyaa.ai technologies</div>
   </section>
 </main>
 
@@ -724,9 +736,9 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 
 /* ---------- data ---------- */
 const KEY='balance-app-v1';
-let D={income:{},spends:[],recurring:[],skips:{},savings:[],loans:[],debts:[],nw:{},budgets:{},goals:[],dismiss:{},gold:[]};
+let D={income:{},spends:[],recurring:[],skips:{},savings:[],loans:[],debts:[],nw:{},budgets:{},goals:[],dismiss:{},gold:[],chits:[]};
 try{const s=JSON.parse(LS.get(KEY));if(s&&s.spends)D={...D,...s}}catch(e){}
-D.savings=D.savings||[];D.loans=D.loans||[];D.debts=D.debts||[];D.nw=D.nw||{};D.budgets=D.budgets||{};D.goals=D.goals||[];D.dismiss=D.dismiss||{};D.gold=D.gold||[];
+D.savings=D.savings||[];D.loans=D.loans||[];D.debts=D.debts||[];D.nw=D.nw||{};D.budgets=D.budgets||{};D.goals=D.goals||[];D.dismiss=D.dismiss||{};D.gold=D.gold||[];D.chits=D.chits||[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save — storage full?')}try{window.BAL&&window.BAL.onSave&&window.BAL.onSave()}catch(e){}};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 let cur=mkey(new Date()),cat='Groceries',catTouched=false,hidden=LS.get('bal-hide-def')==='1';
@@ -834,13 +846,13 @@ const ago=(a,b)=>{const d=dayDiff(a,b),m=Math.floor(d/(365/12)),r=Math.round(d-m
 const mk=n=>hidden?'••••':fmt(Math.round(n));
 function renderSavings(){
   const td=todayStr();
-  const savNow=D.savings.reduce((t,x)=>t+savValue(x,td),0)+goldValue();
+  const savNow=D.savings.reduce((t,x)=>t+savValue(x,td),0)+goldValue()+D.chits.reduce((t,c)=>{const a=chitStats(c).asset;return t+(a>0?a:0)},0);
   const open=D.loans.filter(l=>!l.ret),closed=D.loans.filter(l=>l.ret);
   const lent=open.reduce((t,l)=>t+Number(l.amt),0),intr=open.reduce((t,l)=>t+loanInt(l,td),0);
-  const owe=D.debts.reduce((t,d)=>t+debtNow(d,td),0),cost=D.debts.reduce((t,d)=>t+debtNow(d,td)*mRate(d)/100,0);
+  const owe=D.debts.reduce((t,d)=>t+debtNow(d,td),0)+D.chits.reduce((t,c)=>{const a=chitStats(c).asset;return t+(a<0?-a:0)},0),cost=D.debts.reduce((t,d)=>t+debtNow(d,td)*mRate(d)/100,0);
   $('wSav').textContent=mk(savNow);$('wInt').textContent=intr>=1?'incl. '+(hidden?'••••':'+'+fmt(Math.round(intr)))+' interest':'';$('wBack').textContent=mk(lent+intr);
   $('wOwe').textContent=mk(owe);$('wCost').textContent=mk(cost);$('wTot').textContent=mk(savNow+lent+intr-owe);
-  renderGold();renderDebts(td);snapNetWorth(savNow+lent+intr-owe);renderNW();renderGoals();
+  renderGold();renderChits();renderDebts(td);snapNetWorth(savNow+lent+intr-owe);renderNW();renderGoals();
   $('savList').innerHTML=D.savings.length?[...D.savings].sort((a,b)=>savValue(b,td)-savValue(a,td)).map(x=>{
     const v=savValue(x,td),gain=v-Number(x.amt),mv=x.mat&&x.rate?savValue(x,x.mat):null;
     const sub=[x.type,x.rate?x.rate+'% / yr':'',x.mat?(x.mat<=td?'matured '+dfmt(x.mat):'matures '+dfmt(x.mat)+(mv&&!hidden?' → '+fmt(Math.round(mv)):'')):''].filter(Boolean).join(' · ');
@@ -987,6 +999,7 @@ function reminders(){
   for(const x of D.debts.filter(x=>!x.cleared&&x.dueDay)){const due=Math.min(x.dueDay,dim),d=due-day;if(d>=0&&d<=5)out.push({id:'d'+x.id,lvl:d<=1?'red':'amber',t:`${x.name} payment${x.emi?' '+fmt(Number(x.emi)):''} due ${inDays(d)}`})}
   for(const l of D.loans.filter(l=>!l.ret&&l.due)){const d=dayDiff(td,l.due)*(l.due<td?-1:1);if(l.due<td)out.push({id:'l'+l.id,lvl:'red',t:`${l.name} is overdue since ${dfmt(l.due)} · ${fmt(Math.round(Number(l.amt)+loanInt(l,td)))} to collect`});else if(d<=7)out.push({id:'l'+l.id,lvl:'amber',t:`${l.name} should repay ${fmt(Math.round(Number(l.amt)+loanInt(l,l.due)))} ${inDays(d)}`})}
   for(const x of D.savings.filter(x=>x.mat&&x.mat>=td)){const d=dayDiff(td,x.mat);if(d<=15)out.push({id:'s'+x.id,lvl:'green',t:`${x.name} matures ${inDays(d)} → ${fmt(Math.round(savValue(x,x.mat)))}. Plan where to put it.`})}
+  for(const c of D.chits){const st=chitStats(c);if(st.running&&!st.thisPaid&&c.start<=m)out.push({id:'c'+c.id,lvl:day>=10?'red':'amber',t:`${c.name} instalment ${fmt(Number(c.inst))} for ${mLabel(m,{month:'long'})} not paid yet`})}
   for(const b of budgetRows(m))if(b.pct>=80)out.push({id:'b'+b.c,lvl:b.pct>=100?'red':'amber',t:b.pct>=100?`${b.c} is ${fmt(b.sp-b.b)} over budget`:`${b.c} has used ${Math.round(b.pct)}% of its budget`});
   for(const g of D.goals){const need=goalMonthly(g);if(g.by&&need>0&&g.by<=td)out.push({id:'g'+g.id,lvl:'amber',t:`Goal “${g.name}” passed its date with ${fmt(g.target-g.saved)} still to go`})}
   return out.filter(a=>!D.dismiss[a.id+'|'+m]);
@@ -1084,9 +1097,11 @@ function renderGold(){
   $('gSrc').textContent=!b?'Getting today’s rate…':b.src==='jeweller'?'Using your jeweller’s rate for today':`Live estimate · updated ${mins<1?'just now':mins<60?mins+' min ago':Math.round(mins/60)+' h ago'} · includes 6% duty + 3% GST`;
   const grams=D.gold.reduce((t,x)=>t+Number(x.g),0),val=goldValue(),cost=D.gold.reduce((t,x)=>t+(Number(x.cost)||0),0),cval=D.gold.filter(x=>x.cost).reduce((t,x)=>t+(rateFor(x.k)||0)*x.g,0);
   $('gTot').textContent=hidden?'••••':fmt(Math.round(val));
+  const bb=Number(LS.get('bal-buyback')||3);$('gBB').textContent=hidden?'••••':fmt(Math.round(val*(1-bb/100)));$('gBBset').textContent=`after ${bb}% buy-back cut · change`;
   $('gSub').textContent=D.gold.length?`${grams.toFixed(grams%1?2:0)} g in total`+(cost&&!hidden?` · ${cval>=cost?'up':'down'} ${fmt(Math.round(Math.abs(cval-cost)))} on what you paid`:''):'Add your gold to see what it’s worth today';
   $('goldList').innerHTML=D.gold.map(x=>{const r=rateFor(x.k),v=r?r*Number(x.g):0,gain=x.cost?v-Number(x.cost):null;
-    return `<button class="row" data-gold="${esc(x.id)}"><span class="av" style="--c:#c9952e"><svg viewBox="0 0 24 24"><path d="M4 18h16l-2.5-6h-11zM7.5 12 9.5 7h5l2 5"/></svg></span><span class="n">${esc(x.name)}<small>${esc(x.g)} g · ${x.k}K${x.cost?' · paid '+esc(hidden?'••••':fmt(Number(x.cost))):''}</small></span><span class="a">${esc(mk(v))}${gain!=null&&!hidden?`<small style="color:${gain>=0?'var(--g)':'var(--red)'}">${gain>=0?'+':'−'}${esc(fmt(Math.round(Math.abs(gain))))}</small>`:''}</span></button>`}).join('')||'<p class="empty">No gold added yet.</p>';
+    const bbv=v*(1-Number(LS.get('bal-buyback')||3)/100);
+    return `<button class="row" data-gold="${esc(x.id)}"><span class="av" style="--c:#c9952e"><svg viewBox="0 0 24 24"><path d="M4 18h16l-2.5-6h-11zM7.5 12 9.5 7h5l2 5"/></svg></span><span class="n">${esc(x.name)}<small>${esc(x.g)} g · ${x.k}K · sell ≈ ${esc(mk(bbv))}${x.cost?' · paid '+esc(hidden?'••••':fmt(Number(x.cost))):''}</small></span><span class="a">${esc(mk(v))}${gain!=null&&!hidden?`<small style="color:${gain>=0?'var(--g)':'var(--red)'}">${gain>=0?'+':'−'}${esc(fmt(Math.round(Math.abs(gain))))}</small>`:''}</span></button>`}).join('')||'<p class="empty">No gold added yet.</p>';
 }
 function goldSheet(x){
   const n=!x;x=x||{k:22};
@@ -1107,8 +1122,66 @@ $('addGold').onclick=()=>goldSheet();
 $('goldList').onclick=e=>{const b=e.target.closest('[data-gold]');if(b)goldSheet(D.gold.find(x=>x.id===b.dataset.gold))};
 $('gRefresh').onclick=()=>fetchGold(true);
 $('gOwn').onclick=ownRateSheet;
+$('gBBset').onclick=()=>sheet('Buy-back deduction',`<p class="mute full" style="margin:0">When you sell gold, jewellers pay less than the market rate. Selling back to the same jeweller usually costs about 2–5%; elsewhere it can be 8–10% or more. Set what your jeweller deducts.</p><input id="bbP" class="full" type="number" inputmode="decimal" min="0" max="30" step="any" value="${LS.get('bal-buyback')||3}" aria-label="Buy-back deduction percent"><div class="chips full">${[2,3,5,8,10].map(v=>`<button type="button" data-bb="${v}">${v}%</button>`).join('')}</div>`,()=>{const v=parseFloat($('bbP').value);if(isNaN(v)||v<0||v>30)return false;LS.set('bal-buyback',String(v));render();toast('Buy-back deduction set to '+v+'%')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bb]');if(b&&$('bbP'))$('bbP').value=b.dataset.bb});
 fetchGold();setInterval(()=>fetchGold(),15*60e3);
 addEventListener('online',()=>fetchGold());
+
+/* ---------- chitti tracker ---------- */
+const mDiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+(m2-m1)};
+function chitStats(c){
+  const paid=(c.pays||[]).reduce((t,p)=>t+Number(p.amt),0),n=(c.pays||[]).length,left=Math.max(0,Number(c.months)-n);
+  const toPay=left*Number(c.inst),endM=addM(c.start,Number(c.months)-1),comm=Number(c.value)*(Number(c.comm)||0)/100;
+  const expected=c.lift?Number(c.lift.amt):Number(c.value)-comm;
+  const totalIn=paid+toPay;                       // what you'll have paid by the end
+  const gain=expected-totalIn;                    // + means you get back more than you put in
+  const asset=c.lift?-toPay:paid;                 // for net worth: money parked in the chit, or what you still owe after lifting
+  const curM=mkey(new Date()),thisPaid=(c.pays||[]).some(p=>p.m===curM),running=n<Number(c.months);
+  return{paid,n,left,toPay,endM,comm,expected,totalIn,gain,asset,thisPaid,running};
+}
+const chitAsset=()=>D.chits.reduce((t,c)=>t+chitStats(c).asset,0);
+function renderChits(){
+  $('chitList').innerHTML=D.chits.length?D.chits.map(c=>{const s=chitStats(c),pct=Math.min(100,s.n/Number(c.months)*100);
+    const line=c.lift?`Lifted in ${mLabel(c.lift.m,{month:'short',year:'numeric'})} for ${mk(c.lift.amt)}`:`Payout ≈ ${mk(s.expected)} in ${mLabel(s.endM,{month:'short',year:'numeric'})}`;
+    return `<div class="chit"><button type="button" class="row" data-chit="${esc(c.id)}" style="border:0;padding-bottom:6px"><span class="av" style="--c:#f97316"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5H14.5"/></svg></span><span class="n">${esc(c.name)}<small>${esc(mk(c.value))} chit · ${esc(mk(c.inst))}/month · ${s.n} of ${esc(c.months)} paid</small></span><span class="a">${esc(mk(s.paid))}<small style="color:var(--mute)">paid so far</small></span></button>
+      <span class="bt"><i style="width:${pct.toFixed(1)}%;background:#f97316"></i></span>
+      <div class="cinfo"><span>${esc(line)}</span><span>${s.left?esc(mk(s.toPay))+' still to pay':'All instalments paid'}</span></div>
+      ${s.running?`<div class="cbtns">${s.thisPaid?`<span class="cdone">✓ ${esc(mLabel(mkey(new Date()),{month:'long'}))} paid</span>`:`<button type="button" class="go" data-cpay="${esc(c.id)}">Pay ${esc(mLabel(mkey(new Date()),{month:'short'}))} instalment</button>`}${c.lift?'':`<button type="button" class="ghost" data-clift="${esc(c.id)}">I lifted it</button>`}</div>`:''}
+      ${!hidden&&!s.running||c.lift?`<p class="mute cgain">${s.gain>=0?'You gain':'Cost of borrowing'}: <b style="color:${s.gain>=0?'var(--g)':'var(--red)'}">${esc(fmt(Math.round(Math.abs(s.gain))))}</b> (${s.gain>=0?'get back':'paid'} ${esc(fmt(Math.round(s.gain>=0?s.expected:s.totalIn)))} vs ${esc(fmt(Math.round(s.gain>=0?s.totalIn:s.expected)))})</p>`:''}
+    </div>`}).join(''):'<p class="empty">Add your chit to track instalments and payout.</p>';
+}
+function chitSheet(c){
+  const n=!c;c=c||{months:20,comm:5,start:addM(mkey(new Date()),-1),pays:[]};
+  sheet(n?'Add a chit':'Edit chit',`<input id="cN" class="full" maxlength="40" placeholder="Name (e.g. Margadarsi chit)" value="${esc(c.name||'')}" aria-label="Chit name"><input id="cV" type="number" inputmode="decimal" min="0" step="any" placeholder="Chit value ₹" value="${c.value||''}" aria-label="Chit value"><input id="cM" type="number" inputmode="numeric" min="1" max="120" placeholder="Months" value="${c.months||''}" aria-label="Number of months"><input id="cI" type="number" inputmode="decimal" min="0" step="any" placeholder="Monthly instalment ₹" value="${c.inst||''}" aria-label="Monthly instalment"><input id="cC" type="number" inputmode="decimal" min="0" max="10" step="any" placeholder="Foreman commission %" value="${c.comm??5}" aria-label="Commission percent"><label class="mute full" for="cS" style="margin-bottom:-6px">First instalment month</label><input id="cS" class="full" type="month" value="${c.start}" aria-label="Start month">${n?`<input id="cP" class="full" type="number" inputmode="numeric" min="0" placeholder="Instalments already paid (e.g. 3)" aria-label="Instalments already paid">`:''}${c.lift?`<label class="mute full" for="cLA" style="margin-bottom:-6px">Lifted in ${esc(mLabel(c.lift.m))} — amount received</label><input id="cLA" class="full" type="number" inputmode="decimal" value="${c.lift.amt}" aria-label="Amount received"><button type="button" class="ghost full" id="cUnlift">Undo “lifted”</button>`:''}<p class="mute full" style="margin:0" id="cPrev"></p>`,
+  ()=>{const v=parseFloat($('cV').value),m=parseInt($('cM').value),i=parseFloat($('cI').value)||(v/m);if(!(v>0)||!(m>0)||!$('cN').value.trim()||!$('cS').value)return false;
+    Object.assign(c,{name:$('cN').value.trim(),value:v,months:m,inst:Math.round(i),comm:parseFloat($('cC').value)||0,start:$('cS').value});
+    if(c.lift&&$('cLA'))c.lift.amt=parseFloat($('cLA').value)||c.lift.amt;
+    if(n){c.id=uid();const k=Math.min(m,parseInt($('cP').value)||0);c.pays=[...Array(k)].map((_,j)=>({m:addM(c.start,j),amt:c.inst}));D.chits.push(c)}
+    save();render();toast(n?'Chit added':'Saved')},
+  n?null:()=>{D.chits=D.chits.filter(x=>x!==c);save();render();toast('Chit removed')});
+  if($('cUnlift'))$('cUnlift').onclick=()=>{delete c.lift;save();render();closeSheet();toast('Marked as not lifted')};
+  const pv=()=>{const v=parseFloat($('cV').value),m=parseInt($('cM').value);if(v>0&&m>0&&!$('cI').value)$('cI').placeholder=`Monthly instalment ₹ (usually ${fmt(Math.round(v/m))})`;
+    const i=parseFloat($('cI').value)||(v>0&&m>0?v/m:0),cm=parseFloat($('cC').value)||0;
+    $('cPrev').textContent=v>0&&m>0?`You’ll pay about ${fmt(Math.round(i*m))} in total. If you don’t lift it, you’d receive about ${fmt(Math.round(v-v*cm/100))} at the end (after ${cm}% commission).`:''};
+  ['cV','cM','cI','cC'].forEach(id=>$(id).oninput=pv);pv();
+}
+function chitPay(c){
+  const m=mkey(new Date());
+  sheet('Pay '+c.name,`<input id="cpA" class="full" type="number" inputmode="decimal" min="0" step="any" value="${c.inst}" aria-label="Instalment paid"><p class="mute full" style="margin:0">Enter what you actually paid this month — it’s often less than the full instalment because of the dividend.</p><label class="full" style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="cpS" checked style="width:22px;height:22px;accent-color:var(--g)">Also add it as a spend (Savings)</label>`,
+  ()=>{const a=parseFloat($('cpA').value);if(!(a>0))return false;
+    c.pays=c.pays||[];const used=new Set(c.pays.map(p=>p.m));let pm=m;if(used.has(pm)){let k=0;while(used.has(addM(c.start,k)))k++;pm=addM(c.start,k)}
+    c.pays.push({m:pm,amt:a});
+    if($('cpS').checked)D.spends.push({id:uid(),amt:a,note:c.name+' instalment',cat:'Savings',date:todayStr(),month:m,ts:Date.now()});
+    save();render();buzz(15);toast('Instalment recorded · '+(c.months-c.pays.length)+' left')});
+}
+function chitLift(c){
+  const s=chitStats(c);
+  sheet('Lifted '+c.name+'?',`<p class="mute full" style="margin:0">If you won the auction or took the chit amount, enter what you actually received.</p><input id="clA" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount received ₹" aria-label="Amount received"><input id="clM" type="month" value="${mkey(new Date())}" aria-label="Month lifted"><p class="mute full" style="margin:0">You still pay the remaining ${s.left} instalments (about ${fmt(Math.round(s.toPay))}).</p>`,
+  ()=>{const a=parseFloat($('clA').value);if(!(a>0)||!$('clM').value)return false;c.lift={m:$('clM').value,amt:a};save();render();toast('Chit marked as lifted')});
+}
+$('addChit').onclick=()=>chitSheet();
+$('chitList').onclick=e=>{const p=e.target.closest('[data-cpay]'),l=e.target.closest('[data-clift]'),r=e.target.closest('[data-chit]');
+  if(p)return chitPay(D.chits.find(x=>x.id===p.dataset.cpay));if(l)return chitLift(D.chits.find(x=>x.id===l.dataset.clift));if(r)chitSheet(D.chits.find(x=>x.id===r.dataset.chit))};
 
 /* ---------- category chips ---------- */
 const setCat=c=>{cat=c;[...$('catChips').children].forEach(b=>b.classList.toggle('on',b.dataset.c===c))};
@@ -1227,6 +1300,7 @@ $('xlsxBtn').onclick=()=>{
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.savings.map(x=>({Name:x.name,Type:x.type,Amount:Number(x.amt),'Rate % / yr':x.rate||'','Start':x.start||'','Matures':x.mat||'','Value today':Math.round(savValue(x,td)),'Value at maturity':x.mat&&x.rate?Math.round(savValue(x,x.mat)):''}))),'Savings');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.loans.map(l=>({Person:l.name,Amount:Number(l.amt),Rate:l.rate,'Rate per':l.unit==='year'?'% per year':'% per month','Given on':l.start,'Due':l.due||'','Returned on':l.ret||'','Interest till today':Math.round(loanInt(l,td)),'Total to get':Math.round(Number(l.amt)+loanInt(l,td)),Note:l.note||''}))),'Money lent');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.debts.map(d=>({Name:d.name,Type:d.type,'Owed today':Math.round(debtNow(d,td)),'Rate':d.rate,'Rate per':d.unit==='year'?'% per year':'% per month','Monthly payment':d.emi||'','Due day':d.dueDay||'','Original amount':d.orig||'','Cleared on':d.cleared||''}))),'Debts');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.chits.map(c=>{const st=chitStats(c);return{Chit:c.name,Value:Number(c.value),Months:Number(c.months),Instalment:Number(c.inst),Started:c.start,'Paid instalments':st.n,'Paid so far':st.paid,'Still to pay':st.toPay,'Lifted':c.lift?c.lift.m+' for '+c.lift.amt:'','Expected payout':Math.round(st.expected)}})),'Chitti');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.gold.map(x=>({Item:x.name,Grams:Number(x.g),Carat:x.k+'K','Rate per gram':Math.round(rateFor(x.k)||0),'Value today':Math.round((rateFor(x.k)||0)*x.g),'Paid':x.cost||''}))),'Gold');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.goals.map(g=>({Goal:g.name,Target:Number(g.target),Saved:Number(g.saved),'Target date':g.by||'','Save per month':g.by?Math.ceil(goalMonthly(g)||0):''}))),'Goals');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.keys(D.nw).sort().map(k=>({Month:mLabel(k),'Net worth':D.nw[k]}))),'Net worth');
@@ -1236,7 +1310,7 @@ $('xlsxBtn').onclick=()=>{
 $('backupBtn').onclick=()=>download(new Blob([JSON.stringify(D)],{type:'application/json'}),'balance-backup-'+todayStr()+'.json');
 $('restoreIn').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.spends))throw 0;D={income:{},spends:[],recurring:[],skips:{},savings:[],loans:[],debts:[],nw:{},budgets:{},goals:[],dismiss:{},gold:[],...d};D.savings=D.savings||[];D.loans=D.loans||[];D.debts=D.debts||[];D.nw=D.nw||{};D.budgets=D.budgets||{};D.goals=D.goals||[];D.dismiss=D.dismiss||{};save();render();toast('Backup restored');buzz(20)}
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.spends))throw 0;D={income:{},spends:[],recurring:[],skips:{},savings:[],loans:[],debts:[],nw:{},budgets:{},goals:[],dismiss:{},gold:[],chits:[],...d};D.savings=D.savings||[];D.loans=D.loans||[];D.debts=D.debts||[];D.nw=D.nw||{};D.budgets=D.budgets||{};D.goals=D.goals||[];D.dismiss=D.dismiss||{};save();render();toast('Backup restored');buzz(20)}
   catch(_){toast('That file is not a Balance backup')}
   e.target.value='';
 };
@@ -1296,7 +1370,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 /* ---------- bridge for family sync ---------- */
 window.BAL={get D(){return D},esc,toast,sheet:(t,h,f)=>sheet(t,h,f),onSave:null,
   replace(d){D={income:{},spends:[],recurring:[],skips:{},savings:[],loans:[],debts:[],nw:{},budgets:{},goals:[],dismiss:{},gold:[],...d};
-    for(const k of['spends','recurring','savings','loans','debts','goals','gold'])D[k]=D[k]||[];for(const k of['income','skips','nw','budgets','dismiss'])D[k]=D[k]||{};
+    for(const k of['spends','recurring','savings','loans','debts','goals','gold','chits'])D[k]=D[k]||[];for(const k of['income','skips','nw','budgets','dismiss'])D[k]=D[k]||{};
     try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}render()}};
 /* ---------- loading photo ---------- */
 const phUI=()=>{const ph=LS.get('bal-photo');$('phTh').style.backgroundImage=ph?'url('+ph+')':'';$('phTh').querySelector('svg').style.display=ph?'none':'';$('phDel').hidden=!ph};
@@ -1332,8 +1406,8 @@ setTimeout(()=>{$('splash').classList.add('out');
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
 const CFG={apiKey:'AIzaSyAKtAxWI0VKIXxsg6yzaER21nw0sio1D8Q',authDomain:'balance-6a599.firebaseapp.com',projectId:'balance-6a599',storageBucket:'balance-6a599.firebasestorage.app',messagingSenderId:'228578649183',appId:'1:228578649183:web:30c6e9bc6409d326aee7ea'};
 const FAMILY=['tcpsudheer@gmail.com','sonypalle22@gmail.com'];
-const HID='palle';const APPV='4.3';
-const KINDS=['spends','recurring','savings','loans','debts','goals','gold'];
+const HID='palle';const APPV='4.4';
+const KINDS=['spends','recurring','savings','loans','debts','goals','gold','chits'];
 const META=['income','skips','budgets','nw','dismiss'];
 const $=id=>document.getElementById(id);
 const wait=()=>new Promise(r=>{const t=()=>window.BAL?r():setTimeout(t,50);t()});
