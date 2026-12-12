@@ -815,6 +815,8 @@ nav button{font-size:11px;font-weight:700;letter-spacing:.01em}
 .mbars span{font-size:11px;font-weight:800;color:var(--ink)}.mbars small{font-size:10px;color:var(--mute);font-weight:600;white-space:nowrap}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600}.chk input{width:22px;height:22px;accent-color:var(--g);flex:none}
 .morebills{margin-top:-6px}
+.vadd{display:flex;justify-content:center;margin-top:16px}.vadd .go{width:min(100%,280px);height:54px;font-size:17px;background:#7af0c8;color:#0f172a;box-shadow:0 5px 0 #2bb98a}
+.vtypes{margin:-4px 0 4px}.vtypes button{height:38px}.sheet>div .vtypes{animation:none}
 </style>
 <script src="xlsx.min.js" defer></script>
 <script>
@@ -1436,11 +1438,11 @@ function renderVehicles(){
   <div class="card vhero"><div class="vtop"><span class="vav">${vIcon(v.type)}</span><div><b>${esc(v.name)}</b><small>${esc(v.type)} · ${esc(v.fuel)}${v.reg?' · '+esc(v.reg):''}</small></div><button type="button" class="ib" id="vEdit" aria-label="Edit vehicle"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button></div>
     <div class="vstats"><div><small>Mileage</small><b>${s.avg?s.avg.toFixed(1):'–'}</b><span>${s.avg?eff+' average':'needs 2 full-tank fills'}</span></div><div><small>Cost per km</small><b>${s.cpk?'₹'+s.cpk.toFixed(2):'–'}</b><span>${s.tcpk?'₹'+s.tcpk.toFixed(2)+' incl. service etc.':'fuel only'}</span></div><div><small>KM reading</small><b>${s.odo?s.odo.toLocaleString('en-IN'):'–'}</b><span>${s.kmMonth?s.kmMonth.toLocaleString('en-IN')+' km this month':'odometer'}</span></div><div><small>This month</small><b>${esc(hidden?'••••':short(s.spendMonth))}</b><span>${esc(hidden?'':fmt(s.fuelMonth)+' on fuel')}</span></div></div>
     ${s.last?`<p class="vlast">Last fill: <b>${s.last.kmpl.toFixed(1)} ${eff}</b> over ${s.last.km.toLocaleString('en-IN')} km${s.avg&&s.last.kmpl<s.avg*.88?' — lower than usual, check tyre pressure or service':''}</p>`:''}
-    <div class="cbtns"><button type="button" class="go" id="vFuel">⛽ Add fuel</button><button type="button" class="ghost" id="vKm">📍 KM reading</button><button type="button" class="ghost" id="vExp">+ Expense</button></div></div>
+    <div class="vadd"><button type="button" class="go" id="vFuel">⛽ Add fuel</button></div></div>
   <div class="card"><h2>Renewals & service</h2>${ren.map(r=>`<button type="button" class="ren ${r.lvl}" data-ren="${r.k}"><span>${esc(r.label)}</span><b>${esc(r.txt)}</b></button>`).join('')}</div>
   ${s.segs.length?`<div class="card"><h2>Mileage history <span class="mute">${s.segs.length} fills</span></h2><div class="mbars">${s.segs.slice(-8).map(x=>`<div><span>${x.kmpl.toFixed(1)}</span><i style="height:${(x.kmpl/mx*100).toFixed(0)}%"></i><small>${esc(new Date(x.date+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}</small></div>`).join('')}</div></div>`:''}
   <div class="card"><h2>Log <span class="mute">${s.logs.length} entries</span></h2>${[...s.logs].sort((a,b)=>b.date.localeCompare(a.date)||(b.odo||0)-(a.odo||0)).slice(0,30).map(l=>`<button type="button" class="row" data-vl="${esc(l.id)}"><span class="av" style="--c:${l.t==='fuel'?'#ef4444':'#64748b'}"><span style="font-size:18px">${VLI[l.t]}</span></span><span class="n">${esc(VLN[l.t])}${l.t==='fuel'&&l.qty?` · ${esc(l.qty)} ${u}`:''}${l.note?' · '+esc(l.note):''}<small>${esc(dfmt(l.date))}${l.odo?' · '+Number(l.odo).toLocaleString('en-IN')+' km':''}${l.pay?' · '+esc(l.pay):''}${l.t==='fuel'&&l.full===false?' · partial':''}</small></span><span class="a">${l.amt?esc(mk(Number(l.amt))):''}</span></button>`).join('')||'<p class="empty">No entries yet — add your first fuel fill.</p>'}</div>`;
-  $('vFuel').onclick=()=>vLogSheet(v,'fuel');$('vKm').onclick=()=>vLogSheet(v,'km');$('vExp').onclick=()=>vLogSheet(v,'service');$('vEdit').onclick=()=>vehSheet(v);
+  $('vFuel').onclick=()=>vLogSheet(v,'fuel');$('vEdit').onclick=()=>vehSheet(v);
 }
 function vehSheet(v,type){
   const n=!v;v=v||{type:type||'Car',fuel:'Petrol'};
@@ -1456,12 +1458,12 @@ function vehSheet(v,type){
 function vLogSheet(v,t,l){
   const n=!l;l=l||{t,date:todayStr(),pay:pay,full:true};const u=VFUEL[v.fuel]||'L',prev=lastOdo(v.id);
   const types=VLT.filter(x=>x[0]!=='km'||l.t==='km');
-  sheet(n?(l.t==='fuel'?'⛽ Add fuel':l.t==='km'?'📍 KM reading':'Add expense'):'Edit entry',`
-  ${l.t==='fuel'||l.t==='km'?'':`<div class="fg full"><label class="fl" for="lT">What for</label><select id="lT">${types.filter(x=>x[0]!=='fuel'&&x[0]!=='km').map(x=>`<option value="${x[0]}"${x[0]===l.t?' selected':''}>${x[2]} ${x[1]}</option>`).join('')}</select></div>`}
+  sheet(n?`Add to ${v.name}`:'Edit entry',`
+  ${n?`<div class="chips full vtypes" id="lTy">${VLT.filter(x=>x[0]!=='other').concat([VLT.find(x=>x[0]==='other')]).map(x=>`<button type="button" data-lt="${x[0]}" class="${x[0]===l.t?'on':''}">${x[2]} ${x[1]}</button>`).join('')}</div>`:''}
   <div class="fg"><label class="fl" for="lD">Date</label><input id="lD" type="date" value="${l.date}"></div>
   <div class="fg"><label class="fl" for="lO">KM reading${l.t==='fuel'||l.t==='km'?'':' (optional)'}</label><input id="lO" type="number" inputmode="numeric" min="0" placeholder="${prev?'last '+prev.toLocaleString('en-IN'):'odometer'}" value="${l.odo||''}"></div>
   ${l.t==='fuel'?`<div class="fg"><label class="fl" for="lA">Amount paid (₹)</label><input id="lA" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 1500" value="${l.amt||''}"></div><div class="fg"><label class="fl" for="lQ">${u==='L'?'Litres':u}</label><input id="lQ" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 14.2" value="${l.qty||''}"></div>
-  <label class="full chk"><input type="checkbox" id="lF"${l.full!==false?' checked':''}> Filled the tank full <span class="mute">(needed for accurate mileage)</span></label>`:l.t==='km'?'':`<div class="fg full"><label class="fl" for="lA">Amount (₹)</label><input id="lA" type="number" inputmode="decimal" min="0" step="any" value="${l.amt||''}"></div>`}
+  <label class="full chk"><input type="checkbox" id="lF"${l.full!==false?' checked':''}><span>Filled the tank full <small class="mute" style="font-weight:500">— needed for accurate mileage</small></span></label>`:l.t==='km'?'':`<div class="fg full"><label class="fl" for="lA">Amount (₹)</label><input id="lA" type="number" inputmode="decimal" min="0" step="any" value="${l.amt||''}"></div>`}
   ${l.t==='km'?'':`<div class="fg full"><label class="fl" for="lN">Note (optional)</label><input id="lN" maxlength="50" placeholder="${l.t==='fuel'?'e.g. HP pump, Kukatpally':'e.g. 10,000 km service'}" value="${esc(l.note||'')}"></div>
   <div class="fg full"><label class="fl">Paid with</label><div class="chips" id="lP">${PAYS.map(([p,c])=>`<button type="button" data-lp="${p}" class="${p===l.pay?'on':''}"><i style="background:${c}"></i>${p}</button>`).join('')}</div></div>
   ${n?`<label class="full chk"><input type="checkbox" id="lS" checked> Also add to this month’s spends</label>`:''}`}
@@ -1472,7 +1474,7 @@ function vLogSheet(v,t,l){
     if(l.t!=='fuel'&&l.t!=='km'&&!(amt>0))return false;
     if(odo&&n&&odo<prev&&!confirmLow){confirmLow=true;toast(`KM ${odo} is less than last reading ${prev} — tap Save again if correct`);return false}
     confirmLow=false;
-    Object.assign(l,{vid:v.id,t:$('lT')?$('lT').value:l.t,date:$('lD').value||todayStr(),odo:odo||'',amt:amt||'',qty:qty||'',full:$('lF')?$('lF').checked:undefined,note:$('lN')?$('lN').value.trim():'',pay:l.pay});
+    Object.assign(l,{vid:v.id,t:l.t,date:$('lD').value||todayStr(),odo:odo||'',amt:amt||'',qty:qty||'',full:$('lF')?$('lF').checked:undefined,note:$('lN')?$('lN').value.trim():'',pay:l.pay});
     if(n){l.id=uid();D.vlogs.push(l)}
     const sid='vl-'+l.id,ex=D.spends.find(s=>s.id===sid);
     if((n&&$('lS')&&$('lS').checked)||ex){const sp={id:sid,amt:l.amt,note:`${VLN[l.t]} · ${v.name}${l.note?' · '+l.note:''}`,cat:l.t==='fuel'?'Fuel':'Vehicle',date:l.date,month:l.date.slice(0,7),ts:Date.now(),pay:l.pay};if(l.amt){ex?Object.assign(ex,sp):D.spends.push(sp)}}
@@ -1480,6 +1482,7 @@ function vLogSheet(v,t,l){
     save();render();buzz(15);
     if(n&&l.t==='fuel'){const st=vStats(v);toast(st.last&&st.last.date===l.date?`Mileage this tank: ${st.last.kmpl.toFixed(1)} ${u==='kWh'?'km/kWh':u==='kg'?'km/kg':'km/l'}`:'Fuel added — mileage shows after the next full-tank fill')}else toast('Saved')},
   n?null:()=>{D.vlogs=D.vlogs.filter(x=>x!==l);D.spends=D.spends.filter(s=>s.id!=='vl-'+l.id);save();render();toast('Entry removed')});
+  if($('lTy'))$('lTy').onclick=e=>{const b=e.target.closest('[data-lt]');if(!b||b.dataset.lt===l.t)return;const keep={date:$('lD').value,odo:$('lO').value};closeSheet();setTimeout(()=>{vLogSheet(v,b.dataset.lt);if(keep.date)$('lD').value=keep.date;if(keep.odo)$('lO').value=keep.odo;const c=document.querySelector('#lTy .on');if(c)c.scrollIntoView({inline:'center',block:'nearest'})},10)};
   if($('lP'))$('lP').onclick=e=>{const b=e.target.closest('[data-lp]');if(!b)return;l.pay=b.dataset.lp;[...$('lP').children].forEach(x=>x.classList.toggle('on',x===b))};
   const pv=()=>{const a=parseFloat($('lA')?.value),q=parseFloat($('lQ')?.value),o=parseFloat($('lO').value);let t='';
     if(a>0&&q>0)t+=`₹${(a/q).toFixed(2)} per ${u==='L'?'litre':u}. `;
