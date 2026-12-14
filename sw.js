@@ -1,9 +1,9 @@
-const CACHE = 'balance-v29';
+const CACHE = 'balance-v33';
 const FILES = ['./', './index.html', './manifest.webmanifest', 
   './icon-192.png', './jakarta-400.woff2','./jakarta-500.woff2','./jakarta-600.woff2','./jakarta-700.woff2','./jakarta-800.woff2','./fraunces-600.woff2','./fraunces-600i.woff2','./fraunces-700.woff2', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
